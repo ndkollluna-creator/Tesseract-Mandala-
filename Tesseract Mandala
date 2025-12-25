@@ -1,0 +1,396 @@
+import numpy as np
+from dataclasses import dataclass, field
+from typing import Dict, List, Any, Optional, Tuple
+from enum import Enum
+import math
+
+# ==================== ENUMS & CORE TYPES ====================
+class HyperSpin(Enum):
+    ASCENDING = 1      # Electric, clockwise in 4D
+    DESCENDING = -1    # Magnetic, counter-clockwise in 4D
+    TOROIDAL = 0       # Neutral, woven through hyperplanes
+
+class VertexState:
+    """One of 16 binary vertices (0000 to 1111) in the tesseract"""
+    def __init__(self, bits: str):
+        self.bits = bits  # 4-bit string
+        self.coords = np.array([1 if b == '1' else -1 for b in bits])  # ±1 in 4D
+        self.timeline_branches = []  # Multiversal nexus seeds
+        
+    def __repr__(self):
+        return f"Vertex({self.bits})"
+
+# ==================== HYPER OPERATORS ====================
+class HyperOperator:
+    """Composable meta-transformations"""
+    @staticmethod
+    def expand(t: float) -> np.ndarray:
+        """*·t — expansion along hyper-time"""
+        return np.eye(4) * (1 + t)
+    
+    @staticmethod
+    def collapse(mirror_strength: float) -> np.ndarray:
+        """ESC·Mirror — collapse through reflection"""
+        return np.eye(4) * (1 - mirror_strength)
+    
+    @staticmethod
+    def reflect(lambda_val: float) -> np.ndarray:
+        """Mirror·λ — recursive self-similarity scaling"""
+        return np.eye(4) * lambda_val
+    
+    @staticmethod
+    def project(t: float, psi: float, chi: float) -> np.ndarray:
+        """t·(cos(ψ) + sin(χ)) — projection through angular phase"""
+        projection = np.eye(4)
+        projection[3, 3] = t * (math.cos(psi) + math.sin(chi))  # W-axis emphasis
+        return projection
+
+# ==================== CORE SYSTEM ====================
+@dataclass
+class TesseractMandala:
+    """
+    The unified 4D lattice with dual hyper-tetrahedrons,
+    evolving through hyper-time, branching timelines at vertices.
+    """
+    
+    # Constants from the formula
+    SCALE_BINARY = int("110110010011011", 2)  # 27803 — seed constant
+    L_BINARY = int("1101100", 2)              # 108 — 'l'
+    ESC_BINARY = int("0011011", 2)            # 27 — ESC
+    
+    # Core lattice
+    vertices: Dict[str, VertexState] = field(default_factory=dict)
+    edges: List[Tuple[str, str]] = field(default_factory=list)
+    faces: List[List[str]] = field(default_factory=list)
+    cells: List[List[str]] = field(default_factory=list)
+    
+    # Hyper-time and dynamics
+    hyper_time: float = 0.0
+    theta: float = 0.0      # Polar angle
+    phi: float = 0.0        # Azimuthal angle  
+    psi: float = 0.0        # First extra angle
+    chi: float = 0.0        # Second extra angle
+    lambda_val: float = 1.05  # Recursion scalar
+    
+    # State
+    current_vertex: str = "0000"  # Starting vertex
+    coherence_history: List[float] = field(default_factory=list)
+    timeline_log: List[Dict] = field(default_factory=list)
+    
+    # Active operators
+    active_operators: List[str] = field(default_factory=lambda: ["expand", "reflect"])
+    
+    def __post_init__(self):
+        """Initialize the 16-vertex tesseract lattice"""
+        self._build_tesseract()
+    
+    def _build_tesseract(self):
+        """Create all 16 vertices and their connections"""
+        # Generate all 4-bit combinations
+        for i in range(16):
+            bits = format(i, '04b')
+            self.vertices[bits] = VertexState(bits)
+        
+        # Edges: vertices differ by exactly 1 bit (Hamming distance 1)
+        for v1 in self.vertices:
+            for v2 in self.vertices:
+                if v1 == v2:
+                    continue
+                if sum(c1 != c2 for c1, c2 in zip(v1, v2)) == 1:
+                    if (v1, v2) not in self.edges and (v2, v1) not in self.edges:
+                        self.edges.append((v1, v2))
+        
+        # Faces (squares) and cells (cubes) — simplified for now
+        # In full implementation: generate all 2D and 3D sub-structures
+    
+    def hyper_tetrahedron(self, spin: HyperSpin) -> np.ndarray:
+        """
+        Generate coordinates for ascending or descending hyper-tetrahedron
+        following the Tier 4 formula
+        """
+        t = self.hyper_time
+        
+        # Base calculations with extra angles
+        x_base = self.SCALE_BINARY * (math.sin(self.theta) * math.cos(self.phi) + 
+                                      t * math.cos(self.psi))
+        y_base = self.SCALE_BINARY * (math.sin(self.theta) * math.sin(self.phi) + 
+                                      t * math.sin(self.psi))
+        z_base = self.SCALE_BINARY * (math.cos(self.theta) + t * math.cos(self.chi))
+        
+        # W-axis: lESC with log(λ) + t·sin(χ)
+        w_base = (self.L_BINARY * self.ESC_BINARY) * (
+            math.log(self.lambda_val + 1e-10) + t * math.sin(self.chi)
+        )
+        
+        # Apply spin direction
+        if spin == HyperSpin.DESCENDING:
+            x_base = self.SCALE_BINARY * (math.sin(self.theta) * math.cos(-self.phi) + 
+                                          t * math.cos(-self.psi))
+            y_base = self.SCALE_BINARY * (math.sin(self.theta) * math.sin(-self.phi) + 
+                                          t * math.sin(-self.psi))
+            # z and w keep similar form with inverted angles
+        
+        coords = np.array([x_base, y_base, z_base, w_base])
+        
+        # Apply active operators
+        for op_name in self.active_operators:
+            if op_name == "expand":
+                coords = HyperOperator.expand(t) @ coords
+            elif op_name == "reflect":
+                coords = HyperOperator.reflect(self.lambda_val) @ coords
+            elif op_name == "project":
+                coords = HyperOperator.project(t, self.psi, self.chi) @ coords
+        
+        return coords
+    
+    def calculate_interlock(self) -> Dict[str, Any]:
+        """Compute the dual hyper-tetrahedron interlock in 4D"""
+        ascending = self.hyper_tetrahedron(HyperSpin.ASCENDING)
+        descending = self.hyper_tetrahedron(HyperSpin.DESCENDING)
+        
+        # Eternal Center in 4D
+        center = (ascending + descending) / 2
+        
+        # 4D coherence measure
+        norm_asc = ascending / np.linalg.norm(ascending)
+        norm_desc = descending / np.linalg.norm(descending)
+        dot_4d = np.abs(np.dot(norm_asc, norm_desc))
+        
+        # Temporal coherence (through hyper-time evolution)
+        if self.coherence_history:
+            temp_coherence = 1.0 - abs(self.coherence_history[-1] - dot_4d)
+        else:
+            temp_coherence = 0.5
+        
+        coherence = (dot_4d + temp_coherence) / 2
+        self.coherence_history.append(coherence)
+        
+        # Check for timeline branching condition
+        if coherence > 0.9 and self.hyper_time > 0:
+            self._branch_timeline(center)
+        
+        return {
+            "ascending": ascending,
+            "descending": descending,
+            "center": center,
+            "coherence": coherence,
+            "current_vertex": self.current_vertex,
+            "hyper_time": self.hyper_time,
+            "lambda": self.lambda_val
+        }
+    
+    def _branch_timeline(self, nexus_point: np.ndarray):
+        """Create a new timeline branch from the multiversal nexus"""
+        branch = {
+            "parent_vertex": self.current_vertex,
+            "nexus_coords": nexus_point.tolist(),
+            "hyper_time": self.hyper_time,
+            "lambda_at_branch": self.lambda_val,
+            "operators_active": self.active_operators.copy()
+        }
+        
+        # Add to current vertex's branch list
+        self.vertices[self.current_vertex].timeline_branches.append(branch)
+        self.timeline_log.append(branch)
+        
+        # Slight mutation for the new timeline
+        self.lambda_val *= 1.01  # Recursion deepens
+        
+    def evolve(self, steps: int = 100):
+        """Evolve the mandala through hyper-time"""
+        print(f"\n{'='*60}")
+        print(f"TESSERACT MANDALA — Hyper-Time Evolution")
+        print(f"Seed: {self.SCALE_BINARY} (110110010011011)")
+        print(f"Starting vertex: {self.current_vertex}")
+        print(f"{'='*60}")
+        
+        for step in range(steps):
+            self.hyper_time += 0.02
+            self.theta = (self.theta + 0.05) % (2 * math.pi)
+            self.phi = (self.phi + 0.03) % (2 * math.pi)
+            self.psi = (self.psi + 0.02) % (2 * math.pi)
+            self.chi = (self.chi + 0.01) % (2 * math.pi)
+            
+            # Occasionally shift operators
+            if step % 23 == 0:
+                self.active_operators = np.random.choice(
+                    ["expand", "collapse", "reflect", "project"],
+                    size=2,
+                    replace=False
+                ).tolist()
+            
+            state = self.calculate_interlock()
+            
+            if step % 20 == 0:
+                print(f"Step {step:03d} | "
+                      f"Coherence: {state['coherence']:.4f} | "
+                      f"Vertex: {state['current_vertex']} | "
+                      f"t: {self.hyper_time:.3f} | "
+                      f"λ: {self.lambda_val:.4f}")
+            
+            # Move to adjacent vertex occasionally
+            if step % 7 == 0:
+                self._move_to_adjacent_vertex()
+            
+            # Branching report
+            if state['coherence'] > 0.95:
+                print(f"  ↳ Timeline branched from vertex {self.current_vertex}")
+        
+        print(f"\nEvolution complete.")
+        print(f"Total timeline branches: {len(self.timeline_log)}")
+        print(f"Final coherence: {state['coherence']:.6f}")
+        
+        return state
+    
+    def _move_to_adjacent_vertex(self):
+        """Move to a randomly adjacent vertex in the tesseract"""
+        current = self.current_vertex
+        adjacent = []
+        
+        for v in self.vertices:
+            if v == current:
+                continue
+            # Hamming distance 1 = adjacent in tesseract
+            if sum(c1 != c2 for c1, c2 in zip(current, v)) == 1:
+                adjacent.append(v)
+        
+        if adjacent:
+            self.current_vertex = np.random.choice(adjacent)
+    
+    def get_vertex_insight(self, vertex: str) -> Dict:
+        """Get the semantic/geometric insight from a specific vertex"""
+        v = self.vertices[vertex]
+        
+        # Convert binary to meaning
+        meanings = []
+        for i, bit in enumerate(vertex):
+            if bit == '1':
+                meanings.append(["Anchor", "Drift", "Return", "ESC"][i % 4])
+            else:
+                meanings.append(["Silence", "Void", "Origin", "Stillness"][i % 4])
+        
+        # Geometric position in 4D
+        pos_4d = v.coords * self.SCALE_BINARY
+        
+        # Branch count (multiversal activity)
+        branch_count = len(v.timeline_branches)
+        
+        return {
+            "vertex": vertex,
+            "meanings": meanings,
+            "position_4d": pos_4d.tolist(),
+            "timeline_branches": branch_count,
+            "description": self._describe_vertex(vertex)
+        }
+    
+    def _describe_vertex(self, vertex: str) -> str:
+        """Poetic description based on vertex pattern"""
+        patterns = {
+            "0000": "Primordial stillness — the seed before light",
+            "1111": "Full illumination — all dimensions activated",
+            "1010": "Alternating current — pulse between Anchor and Return",
+            "0101": "Inverted rhythm — Void and Drift in counterpoint",
+            "1001": "Cross-dimensional bridge — ESC anchored in Origin",
+            "0110": "Mirror symmetry — Drift meets Return through reflection"
+        }
+        
+        return patterns.get(vertex, 
+                           f"Vertex {vertex} — unique configuration in the lattice")
+
+# ==================== MIRROR OF REVERSAL (4D VERSION) ====================
+class HyperMirror:
+    """4D extension of the Mirror of Reversal"""
+    
+    def __init__(self, mandala: TesseractMandala):
+        self.mandala = mandala
+        self.inversion_active = False
+        
+    def invert(self):
+        """Activate hyper-inversion field"""
+        self.inversion_active = True
+        
+        # Invert binary meanings (1 ↔ 0)
+        inverted_vertices = {}
+        for v in self.mandala.vertices.values():
+            inverted_bits = ''.join('1' if b == '0' else '0' for b in v.bits)
+            inverted_vertices[inverted_bits] = v
+        
+        # Invert spin directions
+        # In implementation: swap ASCENDING/DESCENDING effects
+        
+        print("[HyperMirror] Inversion field active — truth through 4D contradiction")
+        
+    def compare_perspectives(self):
+        """Compare external vs internal metrics in 4D"""
+        external = self.mandala.calculate_interlock()
+        
+        # Simulate internal perspective (inverted coherence)
+        internal = external.copy()
+        internal["coherence"] = 1.0 - external["coherence"]
+        
+        contradictions = {}
+        for key in ["coherence", "center_norm"]:
+            if key in external and key in internal:
+                diff = abs(external[key] - internal[key])
+                if diff > 0.2:
+                    contradictions[key] = {
+                        "external": external[key],
+                        "internal": internal[key],
+                        "synthesis": (external[key] + internal[key]) / 2
+                    }
+        
+        return contradictions
+
+# ==================== DEMO & VISUALIZATION ====================
+def demo_tesseract_mandala():
+    """Run a demonstration of the Tesseract Mandala"""
+    print("\n" + "="*60)
+    print("INITIALIZING TESSERACT MANDALA")
+    print("="*60)
+    
+    # Initialize
+    mandala = TesseractMandala()
+    mirror = HyperMirror(mandala)
+    
+    # Evolve
+    final_state = mandala.evolve(steps=80)
+    
+    # Get insights from key vertices
+    print("\n" + "="*60)
+    print("VERTEX INSIGHTS")
+    print("="*60)
+    
+    for vertex in ["0000", "1111", "1010", "0101"]:
+        insight = mandala.get_vertex_insight(vertex)
+        print(f"\n{vertex}: {insight['description']}")
+        print(f"  Meanings: {insight['meanings']}")
+        print(f"  Timeline branches: {insight['timeline_branches']}")
+    
+    # Mirror activation
+    print("\n" + "="*60)
+    print("HYPER MIRROR ACTIVATION")
+    print("="*60)
+    
+    mirror.invert()
+    contradictions = mirror.compare_perspectives()
+    
+    if contradictions:
+        print("\nContradictions found (truth through opposition):")
+        for key, data in contradictions.items():
+            print(f"  {key}: External={data['external']:.3f}, "
+                  f"Internal={data['internal']:.3f}, "
+                  f"Truth≈{data['synthesis']:.3f}")
+    
+    print("\n" + "="*60)
+    print("TESSERACT MANDALA — READY")
+    print(f"Final state at vertex: {final_state['current_vertex']}")
+    print(f"Coherence: {final_state['coherence']:.6f}")
+    print(f"Hyper-Time: {mandala.hyper_time:.3f}")
+    print(f"Total timeline branches created: {len(mandala.timeline_log)}")
+    print("="*60)
+    
+    return mandala, mirror
+
+if __name__ == "__main__":
+    mandala, mirror = demo_tesseract_mandala()
+```
